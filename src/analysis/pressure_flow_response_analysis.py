@@ -310,7 +310,6 @@ def participant_response_metrics(df: pd.DataFrame) -> pd.DataFrame:
 
         row = {
             "Participant": participant,
-            "cri_log_auc_02_12": _area(STANDARD_PRESSURES, avg_curve.to_numpy()),
             "raw_velocity_auc_02_12": _area(STANDARD_PRESSURES, raw_avg_curve.to_numpy()),
             "hysteresis_log_mean_up_minus_down": float(log_up_down_diffs.mean()) if len(log_up_down_diffs) else np.nan,
             "hysteresis_raw_mean_up_minus_down": float(raw_up_down_diffs.mean()) if len(raw_up_down_diffs) else np.nan,
@@ -335,7 +334,6 @@ def participant_response_metrics(df: pd.DataFrame) -> pd.DataFrame:
 
 def metric_group_comparisons(metrics: pd.DataFrame) -> pd.DataFrame:
     metric_cols = [
-        "cri_log_auc_02_12",
         "raw_velocity_auc_02_12",
         "hysteresis_log_mean_up_minus_down",
         "hysteresis_raw_mean_up_minus_down",
@@ -428,12 +426,11 @@ def plot_pressure_effects(effects: pd.DataFrame, output_dir: str) -> None:
 
 def plot_metric_panels(metrics: pd.DataFrame, output_dir: str) -> None:
     plot_metrics = [
-        ("cri_log_auc_02_12", "CRI log AUC"),
         ("hysteresis_log_mean_up_minus_down", "Mean up-down diff"),
         ("hysteresis_log_pole_mean_up_minus_down", "Pole up-down diff"),
         ("early_drop_log_0.2_minus_0.4", "Early drop 0.2-0.4"),
     ]
-    fig, axes = plt.subplots(1, 4, figsize=(7.0, 2.2))
+    fig, axes = plt.subplots(1, len(plot_metrics), figsize=(5.4, 2.2))
     palette = {"Control": CONTROL_COLOR, "Diabetes": DIABETES_COLOR}
     for ax, (metric, label) in zip(axes, plot_metrics):
         sub = metrics.dropna(subset=[metric])
@@ -467,36 +464,30 @@ def plot_metric_panels(metrics: pd.DataFrame, output_dir: str) -> None:
 
 
 def plot_individual_metric_boxplots(metrics: pd.DataFrame, output_dir: str) -> None:
-    """Save standalone participant metric boxplots using stiffness plot styling."""
+    """Save standalone participant metric boxplots using the shared manuscript style."""
     plot_metrics = [
-        (
-            "cri_log_auc_02_12",
-            "CRI (AUC of log velocity)",
-            "CRI by Diabetes",
-            "participant_response_cri_log_auc_02_12_stiffness_diabetes_style",
-        ),
         (
             "hysteresis_log_mean_up_minus_down",
             "Velocity Hysteresis (up-down)",
             "Mean Hysteresis by Diabetes",
-            "participant_response_hysteresis_log_mean_up_minus_down_stiffness_diabetes_style",
+            "participant_response_hysteresis_log_mean_up_minus_down",
         ),
         (
             "hysteresis_log_pole_mean_up_minus_down",
             "Velocity Hysteresis (up-down)",
             "Pole Hysteresis by Diabetes",
-            "participant_response_hysteresis_log_pole_mean_up_minus_down_stiffness_diabetes_style",
+            "participant_response_hysteresis_log_pole_mean_up_minus_down",
         ),
         (
             "early_drop_log_0.2_minus_0.4",
             "Early Drop (0.2-0.4 psi)",
             "Early Drop by Diabetes",
-            "participant_response_early_drop_log_02_minus_04_stiffness_diabetes_style",
+            "participant_response_early_drop_log_02_minus_04",
         ),
     ]
     group_labels = ["Control", "Diabetic"]
     palette = [CONTROL_COLOR, DIABETES_COLOR]
-    box_dir = os.path.join(output_dir, "individual_boxplots_stiffness_style")
+    box_dir = os.path.join(output_dir, "individual_boxplots")
     os.makedirs(box_dir, exist_ok=True)
 
     for metric, ylabel, title, filename in plot_metrics:

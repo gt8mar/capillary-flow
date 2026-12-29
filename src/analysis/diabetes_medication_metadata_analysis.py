@@ -16,16 +16,10 @@ from typing import Iterable
 import numpy as np
 import pandas as pd
 
-try:
-    from scipy import stats
-except ImportError:  # pragma: no cover - script still produces descriptive output
-    stats = None
-
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXTRA_PATH = REPO_ROOT / "metadata" / "extra" / "Participant listserv - Sheet1.csv"
 SUMMARY_PATH = REPO_ROOT / "summary_df_nhp_video_stats.csv"
-CRI_PATH = REPO_ROOT / "results" / "Stiffness" / "cri_metrics.csv"
 OUTPUT_DIR = REPO_ROOT / "results" / "diabetes_medication_metadata_analysis"
 
 DIRECT_IDENTIFIER_PATTERNS = ("name", "email", "phone", "tel")
@@ -192,18 +186,6 @@ def add_medication_flags(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def add_cri(df: pd.DataFrame) -> pd.DataFrame:
-    """Merge participant-level CRI if available."""
-    if not CRI_PATH.exists():
-        df["CRI"] = np.nan
-        return df
-    cri = pd.read_csv(CRI_PATH)
-    if "CRI" not in cri.columns:
-        df["CRI"] = np.nan
-        return df
-    return df.merge(cri[["Participant", "CRI"]].drop_duplicates("Participant"), on="Participant", how="left")
-
-
 def existing_diagnosis_metadata_scan() -> pd.DataFrame:
     """Scan existing metadata files for diagnosis/date/duration columns."""
     files = [
@@ -300,31 +282,6 @@ def summarize_trends(merged: pd.DataFrame, diagnosis_scan: pd.DataFrame) -> str:
             f"any non-FALSE Other note={int(row['other_nonfalse_note'])}"
         )
 
-    lines.extend(["", "Diagnosis-duration trend checks:"])
-    trend_df = diabetes.dropna(subset=["years_since_diabetes_diagnosis", "CRI"])
-    if len(trend_df) >= 3 and stats is not None:
-        rho, p_value = stats.spearmanr(trend_df["years_since_diabetes_diagnosis"], trend_df["CRI"])
-        lines.append(
-            f"- Spearman correlation between years since diabetes diagnosis and CRI: "
-            f"rho={rho:.3f}, p={p_value:.3g}, n={len(trend_df)}"
-        )
-    else:
-        lines.append(
-            f"- Too few diabetic participants with both diagnosis duration and CRI for a reliable correlation "
-            f"(n={len(trend_df)})."
-        )
-
-    med_df = diabetes.dropna(subset=["CRI"])
-    if len(med_df):
-        for flag in ["has_diabetes_med_note", "has_antihypertensive_med_note", "has_any_med_note"]:
-            grouped = med_df.groupby(flag)["CRI"].agg(["count", "median", "mean"])
-            lines.append(f"- CRI by {flag}:")
-            for value, row in grouped.iterrows():
-                lines.append(
-                    f"  {flag}={bool(value)}: n={int(row['count'])}, "
-                    f"median={row['median']:.3f}, mean={row['mean']:.3f}"
-                )
-
     extra_set_numeric = pd.to_numeric(included["extra_set"], errors="coerce")
     extra_set_label = "set" + extra_set_numeric.astype("Int64").astype(str).str.zfill(2)
     set_mismatch = included[
@@ -370,7 +327,6 @@ def main() -> int:
     existing = load_existing_participant_metadata()
     merged = existing.merge(extra, on="Participant", how="left")
     merged = add_medication_flags(merged)
-    merged = add_cri(merged)
     merged = add_diagnosis_duration(merged)
 
     diagnosis_scan = existing_diagnosis_metadata_scan()
@@ -388,7 +344,6 @@ def main() -> int:
         "DIA_BP",
         "diabetes_flag",
         "hypertension_flag",
-        "CRI",
         "diabetes_diagnosis_year",
         "diabetes_diagnosis_age",
         "years_since_diabetes_diagnosis",
@@ -416,32 +371,6 @@ def main() -> int:
         diagnosis_timing_available=("years_since_diabetes_diagnosis", lambda s: int(s.notna().sum())),
     )
     group_summary.to_csv(OUTPUT_DIR / "medication_diagnosis_summary_by_set.csv")
-
-    trend_rows = []
-    diabetes_subset_for_trends = sanitized[sanitized["diabetes_flag"]].copy()
-    for flag in ["has_diabetes_med_note", "has_antihypertensive_med_note", "has_any_med_note"]:
-        for value, group in diabetes_subset_for_trends.groupby(flag):
-            cri = group["CRI"].dropna()
-            trend_rows.append({
-                "analysis": f"CRI_by_{flag}",
-                "group_value": bool(value),
-                "n": int(len(cri)),
-                "median_CRI": float(cri.median()) if len(cri) else np.nan,
-                "mean_CRI": float(cri.mean()) if len(cri) else np.nan,
-            })
-    trend_df = diabetes_subset_for_trends.dropna(subset=["years_since_diabetes_diagnosis", "CRI"])
-    if len(trend_df) >= 3 and stats is not None:
-        rho, p_value = stats.spearmanr(trend_df["years_since_diabetes_diagnosis"], trend_df["CRI"])
-        trend_rows.append({
-            "analysis": "Spearman_CRI_vs_years_since_diabetes_diagnosis",
-            "group_value": "",
-            "n": int(len(trend_df)),
-            "median_CRI": np.nan,
-            "mean_CRI": np.nan,
-            "spearman_rho": float(rho),
-            "p_value": float(p_value),
-        })
-    pd.DataFrame(trend_rows).to_csv(OUTPUT_DIR / "small_trend_checks.csv", index=False)
 
     report = summarize_trends(merged, diagnosis_scan)
     (OUTPUT_DIR / "diabetes_medication_metadata_analysis.txt").write_text(report, encoding="utf-8")

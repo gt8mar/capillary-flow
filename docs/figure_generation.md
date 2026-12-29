@@ -9,10 +9,10 @@ This document provides a detailed explanation of how the figures for the paper a
 Manuscript-facing analysis plots should use the shared style definitions in `src/config.py`:
 
 - `MANUSCRIPT_COLORS` is the source of truth for control blue, diabetes orange, hypertension red, BP green, sex purple, and age blue.
-- `MANUSCRIPT_PLOT_STYLE` sets the publication rcParams used by the stiffness figures: embedded editable PDF text, 12 pt titles, 10 pt axis labels and tick labels, 8 pt legends, 0.5 pt axes/lines, and 0.3 pt grid lines.
+- `MANUSCRIPT_PLOT_STYLE` sets the publication rcParams for manuscript figures: embedded editable PDF text, 12 pt titles, 10 pt axis labels and tick labels, 8 pt legends, 0.5 pt axes/lines, and 0.3 pt grid lines.
 - `MANUSCRIPT_BOX_STYLE` sets the standard standalone boxplot dimensions and point styling: `figsize=(2.4, 2.0)`, box width `0.6`, black jittered points, 15 pt point size, alpha `0.4`, jitter SD `0.04`, and 300 dpi export.
 
-Use `apply_manuscript_plot_style()` before creating manuscript figures and `save_manuscript_figure()` to save matching PDF/PNG outputs with tight bounding boxes. Stiffness plots use this source through `src/analysis/plot_stiffness.py`; PressureFlowResponse participant metric boxplots use the same source through `src/analysis/pressure_flow_response_analysis.py`.
+Use `apply_manuscript_plot_style()` before creating manuscript figures and `save_manuscript_figure()` to save matching PDF/PNG outputs with tight bounding boxes. The participant metric boxplots use these settings in `src/analysis/pressure_flow_response_analysis.py`.
 
 To regenerate the PressureFlowResponse manuscript plots, run:
 
@@ -23,7 +23,7 @@ python -m src.analysis.pressure_flow_response_analysis --cap-flow-path . --outpu
 The individual diabetes/control participant metric boxplots are written to:
 
 ```text
-results/manuscript/PressureFlowResponse/individual_boxplots_stiffness_style
+results/manuscript/PressureFlowResponse/individual_boxplots
 ```
 
 ### Figures and Supplemental Figures:

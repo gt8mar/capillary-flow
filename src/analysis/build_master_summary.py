@@ -74,28 +74,6 @@ N2_CANDIDATES = ("n2", "n_group_2", "n_diabetic")
 
 CORE_ANALYSES: Tuple[AnalysisSpec, ...] = (
     AnalysisSpec(
-        key="stiffness_coeff",
-        family="stiffness",
-        module="src.analysis.stiffness_coeff",
-        scope="core",
-        expected_outputs=(
-            "results/Stiffness/stiffness_coefficients.csv",
-            "results/Stiffness/stiffness_coefficients_log.csv",
-        ),
-    ),
-    AnalysisSpec(
-        key="plot_stiffness",
-        family="stiffness",
-        module="src.analysis.plot_stiffness",
-        scope="core",
-        expected_outputs=(
-            "results/Stiffness/plots/stiffness_significance.csv",
-            "results/Stiffness/plots/stiffness_correlations.csv",
-            "results/Stiffness/plots/age_group_analysis_significance.csv",
-            "results/Stiffness/stiffness_metric_comparison.csv",
-        ),
-    ),
-    AnalysisSpec(
         key="hysteresis",
         family="hysteresis",
         module="src.analysis.hysteresis",
@@ -457,8 +435,6 @@ def _collect_rows_from_known_outputs(
     git_commit: str,
 ) -> List[Dict[str, Any]]:
     known = (
-        ("stiffness", "src.analysis.plot_stiffness", "results/Stiffness/plots/stiffness_significance.csv"),
-        ("stiffness", "src.analysis.plot_stiffness", "results/Stiffness/plots/age_group_analysis_significance.csv"),
         ("hysteresis", "src.analysis.hysteresis", "results/Hysteresis/hysteresis_pvalues.csv"),
         ("ks", "src.analysis.create_ks_tables", "results/ks_statistics_tables/All_Variables_KS_Statistics_Modified.csv"),
         ("ks", "src.analysis.create_ks_tables", "results/ks_statistics_tables/All_Variables_KS_Statistics.csv"),

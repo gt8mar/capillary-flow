@@ -25,7 +25,6 @@ METRICS = [
     "early_drop_log_0.2_minus_0.4",
     "hysteresis_log_pole_mean_up_minus_down",
     "hysteresis_log_0.2_up_minus_down",
-    "cri_log_auc_02_12",
 ]
 
 

@@ -15,8 +15,6 @@ This document outlines the complete data processing pipeline for capillary flow 
    - [Kymograph Generation](#kymograph-generation)
    - [Velocity Calculation](#velocity-calculation)
    - [Velocity Validation](#velocity-validation)
-4. [Stiffness Analysis](#stiffness-analysis)
-   - [Compression Resistance Index Calculation](#compression-resistance-index-calculation)
 
 ## Image Preprocessing
 
@@ -498,81 +496,6 @@ This tool generates the dataset used for analyzing the accuracy of automated vel
 
 *Figure: Screenshot of the GUI interface showing a kymograph with velocity overlay line. The user can classify the velocity and adjust it if needed.*
 
-## Stiffness Analysis
-
-### Compression Resistance Index Calculation
-
-**Script**: `src/analysis/stiffness_coeff.py`
-
-#### Purpose
-This script computes the paper stiffness metric, the **Compression Resistance Index (CRI)**. CRI quantifies how much capillary flow resists externally applied compression across the pressure ramp.
-
-#### Definition
-CRI is the AUC of the averaged up/down log-velocity curve from 0.2 to 1.2 psi:
-
-```text
-CRI = SI_logvel_averaged_02_12
-```
-
-The script writes both `CRI` and the compatibility column `SI_logvel_averaged_02_12`.
-
-#### Key Functions
-
-1. **`get_up_down_curves(participant_df)`**
-   - Extracts up and down pressure-log velocity curves for one participant.
-
-2. **`calculate_cri_from_curves(up_pressures, up_velocities, down_pressures, down_velocities)`**
-   - Averages the up/down log-velocity curves and integrates from 0.2 to 1.2 psi.
-
-3. **`calculate_cri_metrics(df)`**
-   - Iterates over participants and returns one CRI row per participant with demographics and blood pressure.
-
-4. **`generate_cri_paper_plots(results_df, output_dir)`**
-   - Generates the paper plots that use CRI and supporting blood-pressure comparisons.
-
-5. **`age_adjusted_analysis(results_df, stiffness_col, group_col)`**
-   - Performs OLS regression (`CRI ~ Group + Age`) for age-adjusted group comparisons.
-
-#### Statistical Analysis
-
-The primary CRI diabetes comparison accounts for age with an OLS model:
-
-```text
-SI_logvel_averaged_02_12 ~ Group + Age
-```
-
-where `Group = 1` for diabetic participants and `Group = 0` for controls. The
-diabetes p-value shown on the CRI versus age scatterplot is the p-value for the
-`Group` coefficient after including age as a covariate. The separate trend lines
-drawn for each group are visual summaries, not the source of the adjusted
-p-value.
-
-The current saved age-adjusted CRI result is `p = 0.0367` for the diabetes group
-effect (`n = 72`). The unadjusted diabetic versus control comparison uses a
-two-sided Mann-Whitney U test and gives `p = 0.0218`.
-
-A separate controls-only predictor analysis is implemented in
-`src/analysis/cri_predictor_analysis.py`. It fits Type-II ANOVA/OLS models for
-`CRI ~ Age + C(Sex) + SYS_BP` and the corresponding two-way interaction model.
-In the current complete control dataset (`n = 35`), age is the only significant
-CRI predictor (`p = 0.000165` in the main model); sex and systolic blood pressure
-are not significant, and no tested interaction is significant. A mixed-effects
-CRI model is not fit because CRI is one participant-level row per participant.
-
-#### Output Files
-
-- `results/Stiffness/cri_metrics.csv` - CRI participant-level output.
-- `results/Stiffness/stiffness_coefficients_log.csv` - compatibility output for scripts expecting `SI_logvel_averaged_02_12`.
-- `results/Stiffness/plots/` - CRI paper plots as PDF and PNG.
-- `results/Stiffness/plots/no_annotations/` - no-title/no-legend copies for figure assembly.
-- `results/Stiffness/plots/cri_paper_plot_significance.csv` - significance tests from CRI paper plots.
-- `results/Stiffness/plots/stiffness_significance.csv` - age-adjusted and unadjusted CRI significance rows.
-- `results/CRI_Analysis/` - controls-only CRI predictor ANOVA/OLS outputs and diagnostics.
-
-#### Archived Methods
-
-Older stiffness methods are documented in `docs/stiffness_methods_archive.md`, and the legacy multi-metric calculator is archived at `src/analysis/archive/stiffness_coeff_legacy.py`.
-
 ## Complete Pipeline Workflow
 
 1. **Preprocessing**:
@@ -599,10 +522,3 @@ Older stiffness methods are documented in `docs/stiffness_methods_archive.md`, a
    - Compute summary statistics
    - Generate visualizations and figures
    - Perform comparative analyses
-
-6. **Stiffness Analysis**:
-   - Calculate CRI from averaged up/down log-velocity curves over 0.2-1.2 psi (`stiffness_coeff.py`)
-   - Save participant-level CRI as both `CRI` and `SI_logvel_averaged_02_12`
-   - Generate the CRI paper plots and supporting blood-pressure comparison plots
-   - Perform age-adjusted OLS regression to control for age when evaluating diabetes group differences
-   - Run controls-only CRI predictor ANOVA/OLS for age, sex, systolic blood pressure, and their two-way interactions

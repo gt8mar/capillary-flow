@@ -24,9 +24,6 @@ CSV_PATHS = [
     REPO_ROOT / "summary_df_nhp_video_stats.csv",
     REPO_ROOT / "summary_df_nhp_video_medians.csv",
     REPO_ROOT / "summary_df_with_stiffness.csv",
-    REPO_ROOT / "results" / "Stiffness" / "cri_metrics.csv",
-    REPO_ROOT / "results" / "Stiffness" / "stiffness_coefficients.csv",
-    REPO_ROOT / "results" / "Stiffness" / "stiffness_coefficients_log.csv",
     REPO_ROOT / "results" / "stiffness_metrics.csv",
     REPO_ROOT / "results" / "stiffness_metrics_log.csv",
 ]
